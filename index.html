@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Framboise PvP</title>
+<!--
+  Écran de chargement (sv_loadingurl). ES5 et CSS simple exprès : le navigateur de GMod
+  peut être très ancien (Awesomium sur la branche par défaut).
+  Aperçu hors jeu : ?demo, plus &lang=fr|en|ru.
+  Illustration de fond : poser img/fond.jpg (1920 x 1080). Sans elle, fond papier tramé.
+-->
+<style>
+@font-face { font-family: 'LG'; src: url('fonts/LuckiestGuy-Regular.ttf') format('truetype'); }
+@font-face { font-family: 'Rubik'; src: url('fonts/Rubik-Black.ttf') format('truetype'); }
+@font-face { font-family: 'Nu'; font-weight: 500; src: url('fonts/Nunito-Medium.ttf') format('truetype'); }
+@font-face { font-family: 'Nu'; font-weight: 800; src: url('fonts/Nunito-ExtraBold.ttf') format('truetype'); }
+* { margin: 0; padding: 0; -webkit-box-sizing: border-box; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body { background: #f8edd3; color: #1c1315; font-family: 'Nu', sans-serif; }
+.full { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+#art { background-position: center; background-repeat: no-repeat; -webkit-background-size: cover; background-size: cover; display: none; }
+#veil { background: #f8edd3; opacity: .16; display: none; }
+#dots {
+  background-image: -webkit-radial-gradient(circle, rgba(214,56,90,.14) 32%, rgba(214,56,90,0) 36%);
+  background-image: radial-gradient(circle, rgba(214,56,90,.14) 32%, rgba(214,56,90,0) 36%);
+  -webkit-background-size: 1.6vh 1.6vh; background-size: 1.6vh 1.6vh;
+}
+#frame { position: absolute; top: 1.6vh; left: 1.6vh; right: 1.6vh; bottom: 1.6vh; border: .45vh solid #1c1315; }
+
+#brand { position: absolute; left: 0; width: 100%; top: 10vh; text-align: center; }
+#logo {
+  width: 39vh; height: 39vh; display: block; margin: 0 auto;
+  -webkit-animation: pulse 3.2s ease-in-out infinite; animation: pulse 3.2s ease-in-out infinite;
+}
+@-webkit-keyframes pulse { 50% { -webkit-transform: scale(1.035) rotate(2deg); } }
+@keyframes pulse { 50% { transform: scale(1.035) rotate(2deg); } }
+#name {
+  display: inline-block; margin-top: -1vh; white-space: nowrap;
+  font-family: 'LG', 'Rubik', sans-serif; font-size: 12.5vh; line-height: 1;
+  color: #d6385a; -webkit-text-stroke: .28vh #1c1315;
+  text-shadow: .75vh .75vh 0 #1c1315;
+  -webkit-transform: rotate(-3deg); transform: rotate(-3deg);
+}
+#name b {
+  display: inline-block; font-weight: normal; font-size: 8vh; vertical-align: 1.6vh; margin-left: 1.2vh;
+  padding: 1.6vh 1.8vh .6vh; background: #f7c23c; color: #1c1315;
+  border: .45vh solid #1c1315; -webkit-box-shadow: .75vh .75vh 0 #1c1315; box-shadow: .75vh .75vh 0 #1c1315;
+  -webkit-text-stroke: 0; text-shadow: none;
+  -webkit-transform: rotate(4deg); transform: rotate(4deg);
+}
+
+#event {
+  position: absolute; top: 4.4vh; right: 4.8vh; max-width: 42vh; text-align: center;
+  background: #fdf6e6; border: .4vh solid #1c1315; padding: 1.3vh 2vh;
+  -webkit-box-shadow: .65vh .65vh 0 #1c1315; box-shadow: .65vh .65vh 0 #1c1315;
+  -webkit-transform: rotate(2deg); transform: rotate(2deg);
+}
+#event .t { font-family: 'LG', 'Rubik', sans-serif; font-size: 2.7vh; color: #a8213f; }
+#event .d { font-weight: 800; font-size: 1.9vh; margin-top: .4vh; }
+
+#load { position: absolute; left: 14%; width: 72%; bottom: 7vh; }
+#line { overflow: hidden; margin-bottom: 1.2vh; }
+#status { float: left; font-weight: 800; font-size: 2.2vh; background: #fdf6e6; border: .3vh solid #1c1315; padding: .6vh 1.4vh; }
+#pct { float: right; font-family: 'LG', 'Rubik', sans-serif; font-size: 3.6vh; background: #fdf6e6; border: .3vh solid #1c1315; padding: .7vh 1.4vh .1vh; }
+#bar { position: relative; height: 4.6vh; }
+#track, #shadow {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  -webkit-transform: skewX(-14deg); transform: skewX(-14deg);
+}
+#shadow { background: #1c1315; top: .75vh; left: .75vh; }
+#track { background: #efe0c2; border: .4vh solid #1c1315; overflow: hidden; }
+#fill {
+  height: 100%; width: 0; background: #f7c23c;
+  -webkit-transition: width .6s ease-out; transition: width .6s ease-out;
+}
+#roller {
+  position: absolute; top: -2.2vh; left: 0; width: 9vh; height: 9vh; margin-left: -4.5vh;
+  -webkit-transition: left .6s ease-out, -webkit-transform .6s ease-out; transition: left .6s ease-out, transform .6s ease-out;
+}
+#roller img { width: 100%; height: 100%; }
+#tip {
+  margin-top: 2.2vh; text-align: center; min-height: 3vh;
+  -webkit-transition: opacity .35s; transition: opacity .35s;
+}
+#tip span { display: inline-block; font-size: 2vh; font-weight: 500; background: #fdf6e6; border: .3vh solid #1c1315; padding: .6vh 1.6vh; }
+</style>
+</head>
+<body>
+<div id="art" class="full"></div>
+<div id="veil" class="full"></div>
+<div id="dots" class="full"></div>
+<div id="frame"></div>
+
+<div id="event"><div class="t" id="evTitle"></div><div class="d" id="evDate"></div></div>
+
+<div id="brand">
+  <img id="logo" src="img/symbole.png" alt="">
+  <div id="name"><span>FRAMBOISE</span><b>PVP</b></div>
+</div>
+
+<div id="load">
+  <div id="line"><div id="status"></div><div id="pct">0 %</div></div>
+  <div id="bar">
+    <div id="shadow"></div>
+    <div id="track"><div id="fill"></div></div>
+    <div id="roller"><img src="img/symbole.png" alt=""></div>
+  </div>
+  <div id="tip"><span></span></div>
+</div>
+
+<script>
+var TEXT = {
+  fr: {
+    tip: "Astuce : ",
+    tips: [
+      "monte sur une rampe pour défier quelqu'un en duel.",
+      "en Zone rouge, pas d'invitation : tu entres, tu tires.",
+      "gagne des duels d'affilée et ta framboise prend feu.",
+      "une grosse série met une prime sur ta tête.",
+      "l'Armurerie est sur F2, ton Casier sur F3.",
+      "le tournoi du soir part à 21 h 15.",
+      "le gagnant du Grand Tournoi est Roi pendant deux semaines."
+    ],
+    jokes: ["On gonfle les nuages…", "On recharge les AK…", "On cire la couronne…", "On cueille les framboises…", "On redresse les rampes…", "On réveille les trains…"],
+    download: "Téléchargement : ", ready: "C'est parti !",
+    small: "Tournoi", grand: "Grand Tournoi du Roi", tonight: "ce soir à 21 h 15",
+    days: ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"],
+    at: " à 21 h 15", locale: function (d, day, m) {
+      return day + " " + d + " " + ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"][m];
+    }
+  },
+  en: {
+    tip: "Tip: ",
+    tips: [
+      "step onto a ramp to challenge someone to a duel.",
+      "no invites in the Red Zone: walk in and shoot.",
+      "win duels in a row and your raspberry catches fire.",
+      "a big streak puts a bounty on your head.",
+      "the Armory is on F2, your Locker on F3.",
+      "the nightly tournament starts at 9:15 pm (Paris time).",
+      "the Grand Tournament winner is King for two weeks."
+    ],
+    jokes: ["Inflating the clouds…", "Reloading the AKs…", "Polishing the crown…", "Picking raspberries…", "Straightening the ramps…", "Waking up the trains…"],
+    download: "Downloading: ", ready: "Here we go!",
+    small: "Tournament", grand: "King's Grand Tournament", tonight: "tonight at 9:15 pm (Paris)",
+    days: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+    at: " at 9:15 pm (Paris)", locale: function (d, day, m) {
+      return day + ", " + ["January","February","March","April","May","June","July","August","September","October","November","December"][m] + " " + d;
+    }
+  },
+  ru: {
+    tip: "Совет: ",
+    tips: [
+      "встань на рампу, чтобы вызвать кого-нибудь на дуэль.",
+      "в Красной зоне приглашений нет: заходи и стреляй.",
+      "побеждай в дуэлях подряд, и твоя малина загорится.",
+      "за большую серию побед за твою голову дают награду.",
+      "Оружейная на F2, твой Шкафчик на F3.",
+      "вечерний турнир начинается в 21:15 (по Парижу).",
+      "победитель Большого турнира остаётся Королём две недели."
+    ],
+    jokes: ["Надуваем облака…", "Перезаряжаем калаши…", "Полируем корону…", "Собираем малину…", "Выпрямляем рампы…", "Будим поезда…"],
+    download: "Загрузка: ", ready: "Поехали!",
+    small: "Турнир", grand: "Большой турнир Короля", tonight: "сегодня в 21:15 (Париж)",
+    days: ["воскресенье", "понедельник", "вторник", "среда", "четверг", "пятница", "суббота"],
+    at: " в 21:15 (Париж)", locale: function (d, day, m) {
+      return day + ", " + d + " " + ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"][m];
+    }
+  }
+};
+
+function $(id) { return document.getElementById(id); }
+var query = window.location.search;
+var forced = (query.match(/lang=(fr|en|ru)/) || [])[1];
+var T, lang;
+function setLang(code) {
+  code = String(code || "").slice(0, 2).toLowerCase();
+  lang = forced || (TEXT[code] ? code : "en");
+  T = TEXT[lang];
+  if (lang === "ru") $("evTitle").style.fontFamily = "Rubik";
+  renderEvent(); renderTip(); renderStatus();
+}
+
+// Heure de Paris sans Intl : UTC+1, UTC+2 du dernier dimanche de mars au dernier dimanche d'octobre.
+function parisNow() {
+  var now = new Date(), y = now.getUTCFullYear();
+  function lastSunday(m) { var d = new Date(Date.UTC(y, m, 31, 1)); d.setUTCDate(31 - d.getUTCDay()); return d; }
+  var h = now >= lastSunday(2) && now < lastSunday(9) ? 2 : 1;
+  return new Date(now.getTime() + h * 3600000);
+}
+function renderEvent() {
+  var p = parisNow(), DAY = 86400000, first = Date.UTC(2026, 11, 20);
+  var today = Date.UTC(p.getUTCFullYear(), p.getUTCMonth(), p.getUTCDate());
+  var over = p.getUTCHours() * 60 + p.getUTCMinutes() > 22 * 60 + 30;
+  var from = over ? today + DAY : today;
+  var grand = first;
+  while (grand < from) grand += 14 * DAY;
+  var isGrandWeek = grand - from < 7 * DAY;
+  var day = isGrandWeek ? grand : from, d = new Date(day);
+  $("evTitle").textContent = isGrandWeek ? T.grand : T.small;
+  $("evDate").textContent = day === today ? T.tonight : T.locale(d.getUTCDate(), T.days[d.getUTCDay()], d.getUTCMonth()) + T.at;
+}
+
+var tipIndex = Math.floor(Math.random() * 7);
+function renderTip() { $("tip").firstChild.textContent = T.tip + T.tips[tipIndex % T.tips.length]; }
+setInterval(function () {
+  $("tip").style.opacity = 0;
+  setTimeout(function () { tipIndex++; renderTip(); $("tip").style.opacity = 1; }, 350);
+}, 6000);
+
+var jokeIndex = Math.floor(Math.random() * 6), file = "", done = false;
+function renderStatus() {
+  $("status").textContent = done ? T.ready : file ? T.download + file : T.jokes[jokeIndex % T.jokes.length];
+}
+setInterval(function () { jokeIndex++; renderStatus(); }, 3500);
+
+var shown = 0, total = 0, fileTimer = null;
+function progress(p) {
+  if (p <= shown) return;
+  shown = Math.min(p, 100);
+  $("fill").style.width = shown + "%";
+  $("roller").style.left = shown + "%";
+  var r = "rotate(" + Math.round(shown * 7.2) + "deg)" + (shown >= 100 ? " scale(1.7)" : "");
+  $("roller").style.webkitTransform = r; $("roller").style.transform = r;
+  $("pct").textContent = Math.round(shown) + " %";
+}
+
+// Fonctions appelées par Garry's Mod.
+function GameDetails(servername, serverurl, mapname, maxplayers, steamid, gamemode, volume, language) {
+  if (language) setLang(language);
+}
+function SetFilesTotal(n) { total = Math.max(total, n); }
+function SetFilesNeeded(n) { if (total > 0) progress((total - n) / total * 90); }
+function DownloadingFile(name) {
+  file = String(name).split(/[\/\\]/).pop();
+  if (file.length > 48) file = file.slice(0, 45) + "…";
+  renderStatus();
+  clearTimeout(fileTimer);
+  fileTimer = setTimeout(function () { file = ""; renderStatus(); }, 2500);
+}
+function SetStatusChanged(status) {
+  var s = String(status);
+  if (/Workshop/i.test(s)) progress(30);
+  if (/client info/i.test(s)) progress(92);
+  if (/Starting Lua/i.test(s)) progress(96);
+  if (/Sending client info/i.test(s)) { done = true; progress(100); renderStatus(); }
+}
+
+var img = new Image();
+img.onload = function () {
+  $("art").style.backgroundImage = "url(img/fond.jpg)";
+  $("art").style.display = $("veil").style.display = "block";
+  $("dots").style.opacity = .5;
+};
+img.src = "img/fond.jpg";
+
+setLang(navigator.language);
+
+if (/demo/.test(query)) {
+  var fake = 0;
+  SetFilesTotal(100);
+  var demo = setInterval(function () {
+    fake += 4;
+    SetFilesNeeded(100 - fake);
+    if (fake === 40) DownloadingFile("maps/fpvp_fete_v2.bsp");
+    if (fake >= 100) { clearInterval(demo); SetStatusChanged("Sending client info..."); }
+  }, 450);
+}
+</script>
+</body>
+</html>
